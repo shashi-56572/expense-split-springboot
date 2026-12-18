@@ -32,12 +32,12 @@ async function request(path, options = {}) {
   // Token expired / invalid -> log out
   if (response.status === 401) {
     setToken(null);
-    throw new Error("Session khatam ho gaya, dobara login karo");
+    throw new Error("Your session expired, please log in again");
   }
 
   if (!response.ok) {
     // The backend always sends { message: "..." } (GlobalExceptionHandler)
-    let message = "Kuch galat ho gaya";
+    let message = "Something went wrong";
     try {
       const body = await response.json();
       if (body.message) message = body.message;

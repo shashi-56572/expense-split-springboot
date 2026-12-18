@@ -28,7 +28,7 @@ public class GroupGuard {
     /** Load the group, and check that the logged in user is a member of it */
     public Group loadForMember(Long groupId) {
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Group nahi mila (id " + groupId + ")"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Group not found (id " + groupId + ")"));
         requireMember(group, SecurityUtils.currentUser());
         return group;
     }
@@ -40,7 +40,7 @@ public class GroupGuard {
                 .anyMatch(m -> m.getId().equals(user.getId()));
 
         if (!member) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Aap is group ke member nahi hain");
+            throw new ApiException(HttpStatus.FORBIDDEN, "You are not a member of this group");
         }
     }
 }

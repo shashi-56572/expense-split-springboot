@@ -44,18 +44,18 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
         if (request.name == null || request.name.trim().isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Naam khali nahi ho sakta");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Name cannot be empty");
         }
         if (request.email == null || !request.email.contains("@")) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Sahi email daalo");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a valid email");
         }
         if (request.password == null || request.password.length() < 6) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Password kam se kam 6 characters ka hona chahiye");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Password must be at least 6 characters");
         }
 
         String email = request.email.trim().toLowerCase();
         if (userRepository.existsByEmail(email)) {
-            throw new ApiException(HttpStatus.CONFLICT, "Ye email pehle se registered hai, login karo");
+            throw new ApiException(HttpStatus.CONFLICT, "This email is already registered, please log in");
         }
 
         // Only the hash of the password is stored, never the password itself
@@ -70,18 +70,18 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@RequestBody LoginRequest request) {
         if (request.email == null || request.password == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Email aur password dono chahiye");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Email and password are both required");
         }
 
         User user = userRepository.findByEmail(request.email.trim().toLowerCase())
                 // Security note: this message is vague on purpose. We never say
                 // whether the email or the password was wrong, otherwise an attacker
                 // could find out which emails are registered.
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Email ya password galat hai"));
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Email or password is incorrect"));
 
         // matches() hashes the raw password and compares (BCrypt handles the salt itself)
         if (!passwordEncoder.matches(request.password, user.getPasswordHash())) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Email ya password galat hai");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Email or password is incorrect");
         }
 
         return new AuthResponse(jwtService.generateToken(user), UserDto.from(user));

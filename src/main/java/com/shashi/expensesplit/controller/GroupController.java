@@ -85,7 +85,7 @@ public class GroupController {
     @PostMapping
     public ResponseEntity<GroupDto> createGroup(@RequestBody CreateGroupRequest request) {
         if (request.name == null || request.name.trim().isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Group ka naam khali nahi ho sakta");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Group name cannot be empty");
         }
 
         User me = SecurityUtils.currentUser();
@@ -102,10 +102,10 @@ public class GroupController {
         Group group = groupGuard.loadForMember(groupId);
 
         if (request.userId == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "userId chahiye");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "userId is required");
         }
         User user = userRepository.findById(request.userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User nahi mila (id " + request.userId + ")"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found (id " + request.userId + ")"));
 
         group.addMember(user);
         return GroupDto.from(groupRepository.save(group));

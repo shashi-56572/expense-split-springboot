@@ -59,7 +59,7 @@ public class SecurityConfig {
                     .authenticationEntryPoint((request, response, ex) -> {
                         response.setStatus(401);
                         response.setContentType("application/json");
-                        response.getWriter().write("{\"message\":\"Login karo: token nahi mila ya expire ho gaya\"}");
+                        response.getWriter().write("{\"message\":\"Please log in: token missing or expired\"}");
                     })
                 .and()
                 // the H2 console opens inside an iframe, so allow same-origin frames

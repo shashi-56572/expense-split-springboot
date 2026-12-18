@@ -30,7 +30,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> handleBadJson(HttpMessageNotReadableException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Collections.singletonMap("message", "JSON galat hai ya koi field ka type galat hai"));
+                .body(Collections.singletonMap("message", "Invalid JSON, or a field has the wrong type"));
     }
 
     // Any other unexpected error

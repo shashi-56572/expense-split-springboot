@@ -81,7 +81,7 @@ npm run dev        # http://localhost:5173
 | rahul@example.com | password123 |
 | priya@example.com | password123 |
 
-You can also create a new account from the "Naya account" tab.
+You can also create a new account from the "Create account" tab.
 
 ### Looking at the database
 

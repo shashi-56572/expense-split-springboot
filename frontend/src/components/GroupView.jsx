@@ -48,7 +48,7 @@ export default function GroupView({ group, expenses, onAddExpense, onDeleteExpen
           </p>
         </div>
         <div className="total">
-          <span className="muted small">Total kharch</span>
+          <span className="muted small">Total spent</span>
           <strong>{money(total)}</strong>
         </div>
       </div>
@@ -62,7 +62,7 @@ export default function GroupView({ group, expenses, onAddExpense, onDeleteExpen
                 <span className="muted small">{shortDate(expense.spentOn)}</span>
               </div>
               <p className="muted small">
-                {expense.paidByName} ne paya · {expense.shares.length} logon me split
+                {expense.paidByName} paid · {expense.shares.length} people
               </p>
               <div className="chips">
                 {expense.shares.map((share) => (
@@ -83,18 +83,18 @@ export default function GroupView({ group, expenses, onAddExpense, onDeleteExpen
         ))}
 
         {expenses.length === 0 && (
-          <li className="muted">Abhi koi kharch nahi. Neeche se add karo.</li>
+          <li className="muted">No expenses yet. Add one below.</li>
         )}
       </ul>
 
       <form className="expense-form" onSubmit={submit}>
-        <h3 className="section-title">Naya kharch</h3>
+        <h3 className="section-title">New expense</h3>
 
         <div className="row">
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Kya tha? (jaise Pizza)"
+            placeholder="What was it? (e.g. Pizza)"
             required
           />
           <input
@@ -110,7 +110,7 @@ export default function GroupView({ group, expenses, onAddExpense, onDeleteExpen
 
         <div className="row">
           <label className="field">
-            Kisne paya
+            Paid by
             <select value={paidByUserId} onChange={(e) => setPaidByUserId(e.target.value)}>
               {group.members.map((member) => (
                 <option key={member.id} value={member.id}>
@@ -121,7 +121,7 @@ export default function GroupView({ group, expenses, onAddExpense, onDeleteExpen
           </label>
 
           <div className="field">
-            Kiske beech split
+            Split between
             <div className="checkbox-row">
               {group.members.map((member) => (
                 <label className="checkbox" key={member.id}>
@@ -138,7 +138,7 @@ export default function GroupView({ group, expenses, onAddExpense, onDeleteExpen
         </div>
 
         <button className="primary" type="submit">
-          Expense add karo
+          Add expense
         </button>
       </form>
     </section>

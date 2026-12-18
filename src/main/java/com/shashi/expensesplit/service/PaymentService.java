@@ -82,21 +82,21 @@ public class PaymentService {
     @Transactional
     public CreateOrderResponse createOrder(Group group, User me, CreateOrderRequest request) {
         if (request.toUserId == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "toUserId chahiye (kisko paisa dena hai)");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "toUserId is required (who receives the money)");
         }
         if (request.amount == null || request.amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Amount 0 se bada hona chahiye");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Amount must be greater than 0");
         }
         if (request.toUserId.equals(me.getId())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Khud ko paisa nahi bhej sakte");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "You cannot send money to yourself");
         }
 
         User to = userRepository.findById(request.toUserId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Jisko paisa dena hai wo user nahi mila"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "The receiving user was not found"));
 
         boolean toIsMember = group.getMembers().stream().anyMatch(m -> m.getId().equals(to.getId()));
         if (!toIsMember) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, to.getName() + " is group ka member nahi hai");
+            throw new ApiException(HttpStatus.BAD_REQUEST, to.getName() + " is not a member of this group");
         }
 
         // Money always with 2 decimals (500.5 -> 500.50)
@@ -138,12 +138,12 @@ public class PaymentService {
 
             Object id = response.getBody() == null ? null : response.getBody().get("id");
             if (id == null) {
-                throw new ApiException(HttpStatus.BAD_GATEWAY, "Razorpay ne order id nahi di");
+                throw new ApiException(HttpStatus.BAD_GATEWAY, "Razorpay did not return an order id");
             }
             return id.toString();
         } catch (RestClientException ex) {
             // network error or wrong keys
-            throw new ApiException(HttpStatus.BAD_GATEWAY, "Razorpay se baat nahi hui: " + ex.getMessage());
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "Could not reach Razorpay: " + ex.getMessage());
         }
     }
 
@@ -151,11 +151,11 @@ public class PaymentService {
     @Transactional
     public Payment verifyPayment(Group group, User me, VerifyPaymentRequest request) {
         if (request.orderId == null || request.paymentId == null || request.signature == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "orderId, paymentId aur signature teeno chahiye");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "orderId, paymentId and signature are all required");
         }
 
         Payment payment = paymentRepository.findByRazorpayOrderId(request.orderId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Is order ki payment nahi mili"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No payment found for this order"));
 
         checkPaymentBelongsTo(payment, group, me);
 
@@ -171,7 +171,7 @@ public class PaymentService {
          */
         String expected = hmacSha256Hex(request.orderId + "|" + request.paymentId, keySecret);
         if (!expected.equals(request.signature)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Payment signature match nahi hui");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Payment signature did not match");
         }
 
         payment.setStatus(Payment.STATUS_PAID);
@@ -187,11 +187,11 @@ public class PaymentService {
     @Transactional
     public Payment mockPay(Group group, User me, Long paymentId) {
         if (!isMockMode()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Mock payment band hai: Razorpay keys lagi hui hain");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Mock payment is disabled: Razorpay keys are configured");
         }
 
         Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Payment nahi mili"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Payment not found"));
 
         checkPaymentBelongsTo(payment, group, me);
 
@@ -207,10 +207,10 @@ public class PaymentService {
     /** The payment belongs to this group and was started by this user - security check */
     private void checkPaymentBelongsTo(Payment payment, Group group, User me) {
         if (!payment.getGroup().getId().equals(group.getId())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Ye payment is group ki nahi hai");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "This payment does not belong to this group");
         }
         if (!payment.getFromUser().getId().equals(me.getId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Sirf paisa bhejne wala hi payment confirm kar sakta hai");
+            throw new ApiException(HttpStatus.FORBIDDEN, "Only the payer can confirm this payment");
         }
     }
 
@@ -230,7 +230,7 @@ public class PaymentService {
             }
             return hex.toString();
         } catch (Exception ex) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Signature nahi bana: " + ex.getMessage());
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not build the signature: " + ex.getMessage());
         }
     }
 

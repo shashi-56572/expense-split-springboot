@@ -158,7 +158,7 @@ export default function App() {
           selectedGroup={selectedGroup}
           selectedGroupId={selectedGroupId}
           onSelectGroup={setSelectedGroupId}
-          onCreateGroup={(name) => run(() => api.createGroup(name), "Group ban gaya")}
+          onCreateGroup={(name) => run(() => api.createGroup(name), "Group created")}
           onAddMember={(userId) => run(() => api.addMember(selectedGroupId, userId))}
         />
 
@@ -168,9 +168,9 @@ export default function App() {
               group={selectedGroup}
               expenses={expenses}
               onAddExpense={(expense) =>
-                run(() => api.addExpense(selectedGroup.id, expense), "Expense add ho gaya")
+                run(() => api.addExpense(selectedGroup.id, expense), "Expense added")
               }
-              onDeleteExpense={(id) => run(() => api.deleteExpense(id), "Expense delete ho gaya")}
+              onDeleteExpense={(id) => run(() => api.deleteExpense(id), "Expense deleted")}
             />
             <BalancePanel
               groupId={selectedGroup.id}
@@ -186,8 +186,8 @@ export default function App() {
           </>
         ) : (
           <section className="card empty-state">
-            <h2>Koi group nahi hai</h2>
-            <p className="muted">Left side se naya group banao, phir members add karke kharch daalo.</p>
+            <h2>No group yet</h2>
+            <p className="muted">Create a group on the left, then add members and start recording expenses.</p>
           </section>
         )}
       </main>

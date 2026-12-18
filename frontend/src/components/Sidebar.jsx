@@ -50,14 +50,14 @@ export default function Sidebar({
               </button>
             </li>
           ))}
-          {groups.length === 0 && <li className="muted small">Abhi koi group nahi</li>}
+          {groups.length === 0 && <li className="muted small">No groups yet</li>}
         </ul>
 
         <form className="inline-form" onSubmit={createGroup}>
           <input
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
-            placeholder="Naya group banaiye"
+            placeholder="New group name"
           />
           <button className="primary" type="submit">
             +
@@ -74,7 +74,7 @@ export default function Sidebar({
               <li key={member.id}>
                 <span className="avatar small-avatar">{member.name.charAt(0).toUpperCase()}</span>
                 <span>{member.name}</span>
-                {member.id === me.id && <span className="tag">aap</span>}
+                {member.id === me.id && <span className="tag">you</span>}
               </li>
             ))}
           </ul>
@@ -82,7 +82,7 @@ export default function Sidebar({
           {notMembers.length > 0 && (
             <form className="inline-form" onSubmit={addMember}>
               <select value={memberToAdd} onChange={(e) => setMemberToAdd(e.target.value)}>
-                <option value="">Member add karo...</option>
+                <option value="">Add a member...</option>
                 {notMembers.map((user) => (
                   <option key={user.id} value={user.id}>
                     {user.name}

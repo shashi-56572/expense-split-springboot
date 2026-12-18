@@ -21,7 +21,7 @@ public final class SecurityUtils {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication == null || !(authentication.getPrincipal() instanceof User)) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Pehle login karo");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Please log in first");
         }
         return (User) authentication.getPrincipal();
     }

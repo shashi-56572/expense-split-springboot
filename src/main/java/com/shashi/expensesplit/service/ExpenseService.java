@@ -52,25 +52,25 @@ public class ExpenseService {
     public Expense addExpense(Long groupId, AddExpenseRequest request) {
         // 1. Find the group
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Group nahi mila (id " + groupId + ")"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Group not found (id " + groupId + ")"));
 
         // 2. Check the input (validation)
         if (request.description == null || request.description.trim().isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Description khali nahi ho sakta");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Description cannot be empty");
         }
         if (request.amount == null || request.amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Amount 0 se bada hona chahiye");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Amount must be greater than 0");
         }
         if (request.paidByUserId == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "paidByUserId chahiye (kisne paisa diya)");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "paidByUserId is required (who paid)");
         }
         if (request.participantIds == null || request.participantIds.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Kam se kam ek participant chahiye");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "At least one participant is required");
         }
 
         // 3. Find the user who paid
         User paidBy = userRepository.findById(request.paidByUserId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Paid by user nahi mila"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "The paying user was not found"));
 
         // 4. Find the participants. LinkedHashSet removes duplicate ids
         //    (so a user sent twice does not get a wrong share).
@@ -78,13 +78,13 @@ public class ExpenseService {
         List<User> participants = new ArrayList<>();
         for (Long userId : uniqueIds) {
             User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Participant nahi mila (id " + userId + ")"));
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Participant not found (id " + userId + ")"));
             // Is this user a member - checked by id (safer than comparing objects)
             boolean isMember = group.getMembers().stream()
                     .anyMatch(m -> m.getId().equals(user.getId()));
             if (!isMember) {
                 throw new ApiException(HttpStatus.BAD_REQUEST,
-                        user.getName() + " is group ka member nahi hai");
+                        user.getName() + " is not a member of this group");
             }
             participants.add(user);
         }
@@ -104,9 +104,9 @@ public class ExpenseService {
     }
 
     /**
-     * Splits an amount equally between n people, without losing a single paisa.
+     * Splits an amount equally between n people, without losing a single rupee.
      * Example: 100 between 3 -> 33.33, 33.33, 33.34
-     * (the leftover paisa goes to one person, so the total stays exactly 100)
+     * (the leftover 1 paisa goes to one person, so the total stays exactly 100)
      *
      * RoundingMode.DOWN so every share is 33.33 and the remaining 0.01 is handled separately.
      */

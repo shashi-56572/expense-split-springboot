@@ -32,7 +32,7 @@ public class ExpenseController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteExpense(@PathVariable Long id) {
         Expense expense = expenseRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Expense nahi mila"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Expense not found"));
 
         // Only a member of that group may delete it
         groupGuard.requireMember(expense.getGroup(), SecurityUtils.currentUser());

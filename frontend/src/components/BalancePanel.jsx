@@ -21,7 +21,7 @@ export default function BalancePanel({ groupId, me, balance, payments, onPaid, o
       const script = document.createElement("script");
       script.src = "https://checkout.razorpay.com/v1/checkout.js";
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Razorpay checkout load nahi hua"));
+      script.onerror = () => reject(new Error("Razorpay checkout failed to load"));
       document.body.appendChild(script);
     });
   }
@@ -35,7 +35,7 @@ export default function BalancePanel({ groupId, me, balance, payments, onPaid, o
       if (order.mock) {
         // Mock mode: just say "payment done" (development only)
         await api.mockPay(groupId, order.paymentId);
-        onPaid(`Test payment ho gaya: ${money(settlement.amount)} ${settlement.toName} ko`);
+        onPaid(`Test payment complete: ${money(settlement.amount)} to ${settlement.toName}`);
       } else {
         // The real Razorpay test checkout
         await loadRazorpayScript();
@@ -53,7 +53,7 @@ export default function BalancePanel({ groupId, me, balance, payments, onPaid, o
               paymentId: response.razorpay_payment_id,
               signature: response.razorpay_signature,
             });
-            onPaid(`Payment ho gaya: ${money(settlement.amount)} ${settlement.toName} ko`);
+            onPaid(`Payment complete: ${money(settlement.amount)} to ${settlement.toName}`);
           },
           theme: { color: "#4f46e5" },
         });
@@ -93,7 +93,7 @@ export default function BalancePanel({ groupId, me, balance, payments, onPaid, o
         <h2 className="section-title">Settle up</h2>
 
         {balance.settlements.length === 0 ? (
-          <p className="muted small">Sab hisaab barabar hai. Kisi ko kuch dena nahi hai.</p>
+          <p className="muted small">Everything is settled. Nobody owes anything.</p>
         ) : (
           <ul className="settle-list">
             {balance.settlements.map((settlement) => (
@@ -109,7 +109,6 @@ export default function BalancePanel({ groupId, me, balance, payments, onPaid, o
 
                 {/* The Pay button only appears on your own debt.
                     You cannot pay someone else's debt. */}
-                    Kisi aur ka udhaar aap nahi bhar sakte. */}
                 {settlement.fromUserId === me.id ? (
                   <button
                     className="primary small-btn"
@@ -119,7 +118,7 @@ export default function BalancePanel({ groupId, me, balance, payments, onPaid, o
                     {paying === settlement.toUserId ? "..." : "Pay"}
                   </button>
                 ) : (
-                  <span className="tag">{settlement.fromName} dega</span>
+                  <span className="tag">{settlement.fromName} will pay</span>
                 )}
               </li>
             ))}
@@ -127,7 +126,7 @@ export default function BalancePanel({ groupId, me, balance, payments, onPaid, o
         )}
 
         <p className="hint">
-          Razorpay test mode. Keys na hone par payment "simulate" hota hai, asli paisa nahi jata.
+          Razorpay test mode. Without keys the payment is simulated and no real money moves.
         </p>
       </section>
 

@@ -41,7 +41,7 @@ export default function AuthScreen({ onLoggedIn }) {
           <span className="brand-mark">₹</span>
           <div>
             <h1>Expense Split</h1>
-            <p className="muted">Group kharch, seedha hisaab</p>
+            <p className="muted">Shared expenses, simple maths</p>
           </div>
         </div>
 
@@ -58,14 +58,14 @@ export default function AuthScreen({ onLoggedIn }) {
             className={mode === "register" ? "tab active" : "tab"}
             onClick={() => setMode("register")}
           >
-            Naya account
+            Create account
           </button>
         </div>
 
         {mode === "register" && (
           <label>
             Naam
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Aapka naam" />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
           </label>
         )}
 
@@ -75,7 +75,7 @@ export default function AuthScreen({ onLoggedIn }) {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="aap@example.com"
+            placeholder="you@example.com"
           />
         </label>
 
@@ -85,14 +85,14 @@ export default function AuthScreen({ onLoggedIn }) {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="kam se kam 6 characters"
+            placeholder="at least 6 characters"
           />
         </label>
 
         {error && <p className="error">{error}</p>}
 
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? "Ruko zara..." : mode === "login" ? "Login" : "Account banao"}
+          {busy ? "Please wait..." : mode === "login" ? "Login" : "Create account"}
         </button>
 
         <p className="hint">
