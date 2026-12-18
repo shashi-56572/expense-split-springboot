@@ -1,0 +1,13 @@
+# Maven build ka output
+target/
+
+# Node modules (bahut bhaari hote hain, npm install se dobara ban jate hain)
+frontend/node_modules/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# OS files
+.DS_Store

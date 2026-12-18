@@ -1,0 +1,104 @@
+import { useState } from "react";
+import { api, setToken } from "../api";
+
+/**
+ * Login / Register screen.
+ * Ek hi form hai, "mode" state se badalta hai (login ya register).
+ */
+export default function AuthScreen({ onLoggedIn }) {
+  const [mode, setMode] = useState("login"); // "login" ya "register"
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault(); // page reload rokne ke liye
+    setError("");
+    setBusy(true);
+
+    try {
+      const result =
+        mode === "login"
+          ? await api.login(email, password)
+          : await api.register(name, email, password);
+
+      // Token save karo, phir App ko batao ki login ho gaya
+      setToken(result.token);
+      onLoggedIn(result.user);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="auth-page">
+      <form className="auth-card" onSubmit={submit}>
+        <div className="brand">
+          <span className="brand-mark">₹</span>
+          <div>
+            <h1>Expense Split</h1>
+            <p className="muted">Group kharch, seedha hisaab</p>
+          </div>
+        </div>
+
+        <div className="tabs">
+          <button
+            type="button"
+            className={mode === "login" ? "tab active" : "tab"}
+            onClick={() => setMode("login")}
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            className={mode === "register" ? "tab active" : "tab"}
+            onClick={() => setMode("register")}
+          >
+            Naya account
+          </button>
+        </div>
+
+        {mode === "register" && (
+          <label>
+            Naam
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Aapka naam" />
+          </label>
+        )}
+
+        <label>
+          Email
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="aap@example.com"
+          />
+        </label>
+
+        <label>
+          Password
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="kam se kam 6 characters"
+          />
+        </label>
+
+        {error && <p className="error">{error}</p>}
+
+        <button className="primary" type="submit" disabled={busy}>
+          {busy ? "Ruko zara..." : mode === "login" ? "Login" : "Account banao"}
+        </button>
+
+        <p className="hint">
+          Demo login: <b>shashi@example.com</b> / <b>password123</b>
+        </p>
+      </form>
+    </div>
+  );
+}
