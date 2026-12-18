@@ -3,18 +3,18 @@ import { api } from "../api";
 import { money } from "../format";
 
 /**
- * BalancePanel: kaun kitna plus/minus me hai, aur "settle up" ki list.
+ * BalancePanel: who is plus/minus, and the "settle up" list.
  *
- * Pay button do tarah se chalta hai:
- *  1. Razorpay test keys lagi hain -> Razorpay ka checkout popup khulta hai
- *  2. Keys nahi hain (mock mode) -> backend "simulate" karta hai, paisa nahi jata
+ * The Pay button works in two ways:
+ *  1. Razorpay test keys are configured -> the Razorpay checkout popup opens
+ *  2. No keys (mock mode) -> the backend "simulates" it, no money moves
  *
- * Dono me flow same hai: order banao -> payment confirm karo -> balance refresh.
+ * The flow is the same in both: create an order -> confirm the payment -> refresh balances.
  */
 export default function BalancePanel({ groupId, me, balance, payments, onPaid, onError }) {
   const [paying, setPaying] = useState(null);
 
-  // Razorpay ka checkout.js script sirf zaroorat par load karte hain
+  // Load the Razorpay checkout.js script only when it is needed
   function loadRazorpayScript() {
     return new Promise((resolve, reject) => {
       if (window.Razorpay) return resolve();
@@ -29,15 +29,15 @@ export default function BalancePanel({ groupId, me, balance, payments, onPaid, o
   async function pay(settlement) {
     setPaying(settlement.toUserId);
     try {
-      // Step 1: backend se order lo
+      // Step 1: get an order from the backend
       const order = await api.createPaymentOrder(groupId, settlement.toUserId, settlement.amount);
 
       if (order.mock) {
-        // Mock mode: seedha "payment ho gaya" bol do (sirf development ke liye)
+        // Mock mode: just say "payment done" (development only)
         await api.mockPay(groupId, order.paymentId);
         onPaid(`Test payment ho gaya: ${money(settlement.amount)} ${settlement.toName} ko`);
       } else {
-        // Asli Razorpay test checkout
+        // The real Razorpay test checkout
         await loadRazorpayScript();
         const razorpay = new window.Razorpay({
           key: order.keyId,
@@ -47,7 +47,7 @@ export default function BalancePanel({ groupId, me, balance, payments, onPaid, o
           name: "Expense Split",
           description: `Settle up: ${order.toName}`,
           handler: async (response) => {
-            // Step 3: signature verify karwao, tabhi balance clear hoga
+            // Step 3: verify the signature, only then does the balance clear
             await api.verifyPayment(groupId, {
               orderId: response.razorpay_order_id,
               paymentId: response.razorpay_payment_id,
@@ -107,7 +107,8 @@ export default function BalancePanel({ groupId, me, balance, payments, onPaid, o
                   <div className="muted small">{money(settlement.amount)}</div>
                 </div>
 
-                {/* Pay button sirf apne udhaar par dikhta hai.
+                {/* The Pay button only appears on your own debt.
+                    You cannot pay someone else's debt. */}
                     Kisi aur ka udhaar aap nahi bhar sakte. */}
                 {settlement.fromUserId === me.id ? (
                   <button

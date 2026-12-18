@@ -2,8 +2,8 @@ import { useState } from "react";
 import { money, shortDate } from "../format";
 
 /**
- * GroupView: ek group ke expenses + naya expense add karne ka form.
- * Split hamesha barabar (equal) hota hai, isliye user sirf participants chunta hai.
+ * GroupView: the expenses of one group + the form to add a new expense.
+ * The split is always equal, so the user only picks the participants.
  */
 export default function GroupView({ group, expenses, onAddExpense, onDeleteExpense }) {
   const [description, setDescription] = useState("");
@@ -22,7 +22,7 @@ export default function GroupView({ group, expenses, onAddExpense, onDeleteExpen
   async function submit(event) {
     event.preventDefault();
 
-    // Koi checkbox nahi chuna to sab members ko barabar baant do
+    // nothing ticked means split between all members
     const participants =
       participantIds.length > 0 ? participantIds : group.members.map((m) => m.id);
 

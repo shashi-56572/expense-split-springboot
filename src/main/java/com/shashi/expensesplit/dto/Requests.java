@@ -5,30 +5,29 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Request bodies ek hi file me rakhe hain taaki chhoti-chhoti classes ke liye
- * 4 alag files na banani pade. Har class bas wahi fields hold karti hai jo
- * frontend JSON me bhejta hai.
+ * All request bodies live in one file, so we do not need four tiny files.
+ * Each class holds only the fields the frontend sends as JSON.
  */
 public class Requests {
 
-    /** POST /api/users ka body: { "name": "...", "email": "..." } */
+    /** Body of POST /api/users: { "name": "...", "email": "..." } */
     public static class CreateUserRequest {
         public String name;
         public String email;
     }
 
-    /** POST /api/groups ka body: { "name": "..." } */
+    /** Body of POST /api/groups: { "name": "..." } */
     public static class CreateGroupRequest {
         public String name;
     }
 
-    /** POST /api/groups/{id}/members ka body: { "userId": 3 } */
+    /** Body of POST /api/groups/{id}/members: { "userId": 3 } */
     public static class AddMemberRequest {
         public Long userId;
     }
 
     /**
-     * POST /api/groups/{id}/expenses ka body:
+     * Body of POST /api/groups/{id}/expenses:
      * {
      *   "description": "Pizza",
      *   "amount": 900,

@@ -18,15 +18,15 @@ import com.shashi.expensesplit.repository.UserRepository;
 import com.shashi.expensesplit.service.ExpenseService;
 
 /**
- * CommandLineRunner = app start hote hi ek baar chalne wali class.
- * Ye demo data daal deta hai taaki app kholte hi kuch dikhe (khali screen nahi).
+ * CommandLineRunner = a class that runs once, as soon as the app starts.
+ * It inserts demo data so the app shows something on first open (not an empty screen).
  *
- * Demo logins (password sabka same: password123)
+ * Demo logins (same password for all: password123)
  *   shashi@example.com / password123
  *   rahul@example.com  / password123
  *   priya@example.com  / password123
  *
- * application.properties me app.seed-demo-data=false karke isse band kar sakte ho.
+ * Set app.seed-demo-data=false in application.properties to turn this off.
  */
 @Component
 public class DemoDataSeeder implements CommandLineRunner {
@@ -51,7 +51,7 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        // Data pehle se hai to dobara mat daalo (warna har restart par duplicate ban jayenge)
+        // Skip if data already exists, otherwise every restart would create duplicates
         if (!seedDemoData || userRepository.count() > 0) {
             return;
         }
@@ -68,7 +68,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         flat.addMember(priya);
         groupRepository.save(flat);
 
-        // 3 demo expenses
+        // Three demo expenses
         addExpense(flat.getId(), "Pizza night", "1250.00", shashi.getId(),
                 Arrays.asList(shashi.getId(), rahul.getId(), priya.getId()), LocalDate.now().minusDays(3));
 

@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Balance ka response:
- *  - members: har banda overall kitna "plus" (lena hai) ya "minus" (dena hai) me hai
- *  - settlements: kaun kisko kitna paisa de, iski simple list
+ * Balance response:
+ *  - members: each person's overall net ("plus" = to receive, "minus" = to pay)
+ *  - settlements: a short list of who pays whom how much
  */
 public class GroupBalanceDto {
 
@@ -20,7 +20,7 @@ public class GroupBalanceDto {
     public static class MemberBalanceDto {
         public Long userId;
         public String name;
-        public BigDecimal net; // plus = lena hai, minus = dena hai
+        public BigDecimal net; // plus = to receive, minus = to pay
 
         public MemberBalanceDto(Long userId, String name, BigDecimal net) {
             this.userId = userId;

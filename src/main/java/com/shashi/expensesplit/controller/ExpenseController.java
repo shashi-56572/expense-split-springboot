@@ -15,7 +15,7 @@ import com.shashi.expensesplit.service.ApiException;
 
 /**
  * DELETE /api/expenses/{id}
- * Expense ko delete karne ke liye alag controller, kyunki URL group ke andar nahi hai.
+ * A separate controller because this URL does not live under a group.
  */
 @RestController
 @RequestMapping("/api/expenses")
@@ -34,10 +34,10 @@ public class ExpenseController {
         Expense expense = expenseRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Expense nahi mila"));
 
-        // Sirf us group ka member delete kar sakta hai
+        // Only a member of that group may delete it
         groupGuard.requireMember(expense.getGroup(), SecurityUtils.currentUser());
 
         expenseRepository.delete(expense);
-        return ResponseEntity.noContent().build(); // 204 = kuch return nahi karna
+        return ResponseEntity.noContent().build(); // 204 = nothing to return
     }
 }

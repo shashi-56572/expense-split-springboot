@@ -9,7 +9,7 @@ import com.shashi.expensesplit.model.Expense;
 import com.shashi.expensesplit.model.ExpenseShare;
 
 /**
- * Ek expense ka response, uske har hisse (share) ke saath.
+ * Response for one expense, together with every share of it.
  */
 public class ExpenseDto {
 

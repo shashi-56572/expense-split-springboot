@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 /**
- * Sidebar: groups ki list + naya group banane ka form + selected group ke members.
+ * Sidebar: the list of groups + the form for a new group + the members of the selected group.
  */
 export default function Sidebar({
   me,

@@ -7,14 +7,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.shashi.expensesplit.model.Expense;
 
 /**
- * Expense ke liye database access.
+ * Database access for expenses.
  */
 public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
     /**
-     * Method ka naam hi query hai:
+     * The method name is the query:
      * SELECT * FROM expense WHERE group_id = ? ORDER BY spent_on DESC, id DESC
-     * Matlab ek group ke saare kharch, naye pehle.
+     * i.e. all expenses of one group, newest first.
      */
     List<Expense> findByGroupIdOrderBySpentOnDescIdDesc(Long groupId);
 }

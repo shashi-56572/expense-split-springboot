@@ -22,8 +22,8 @@ import com.shashi.expensesplit.repository.GroupRepository;
 import com.shashi.expensesplit.repository.UserRepository;
 
 /**
- * ExpenseService = business logic yahan rehta hai, controller me nahi.
- * Controller sirf HTTP (request/response) dekhta hai, "kaam" ye class karti hai.
+ * ExpenseService = the business logic lives here, not in the controller.
+ * The controller only deals with HTTP (request/response); this class does the work.
  */
 @Service
 public class ExpenseService {
@@ -33,8 +33,8 @@ public class ExpenseService {
     private final ExpenseRepository expenseRepository;
 
     /**
-     * Constructor injection: Spring teeno repository khud bana kar de deta hai.
-     * Ye field injection (@Autowired field par) se better hai kyunki class ko test karna aasan rehta hai.
+     * Constructor injection: Spring creates all three repositories and passes them in.
+     * Better than field injection (@Autowired on a field) because the class is easier to test.
      */
     public ExpenseService(GroupRepository groupRepository,
                           UserRepository userRepository,
@@ -45,16 +45,16 @@ public class ExpenseService {
     }
 
     /**
-     * Naya expense add karta hai aur usko participants me barabar (equally) baant deta hai.
-     * @Transactional matlab: ya to poora kaam save hoga, ya kuch bhi nahi (all-or-nothing).
+     * Adds a new expense and splits it equally between the participants.
+     * @Transactional means: either the whole thing is saved, or nothing is (all-or-nothing).
      */
     @Transactional
     public Expense addExpense(Long groupId, AddExpenseRequest request) {
-        // 1. Group dhundo
+        // 1. Find the group
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Group nahi mila (id " + groupId + ")"));
 
-        // 2. Input check karo (validation)
+        // 2. Check the input (validation)
         if (request.description == null || request.description.trim().isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Description khali nahi ho sakta");
         }
@@ -68,18 +68,18 @@ public class ExpenseService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Kam se kam ek participant chahiye");
         }
 
-        // 3. Kisne paisa diya, wo user dhundo
+        // 3. Find the user who paid
         User paidBy = userRepository.findById(request.paidByUserId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Paid by user nahi mila"));
 
-        // 4. Participants dhundo. LinkedHashSet duplicate id hata deta hai
-        //    (agar frontend same user do baar bhej de to hissa galat na bane).
+        // 4. Find the participants. LinkedHashSet removes duplicate ids
+        //    (so a user sent twice does not get a wrong share).
         Set<Long> uniqueIds = new LinkedHashSet<>(request.participantIds);
         List<User> participants = new ArrayList<>();
         for (Long userId : uniqueIds) {
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Participant nahi mila (id " + userId + ")"));
-            // Member hai ya nahi - id se check karte hain (object compare se safe hai)
+            // Is this user a member - checked by id (safer than comparing objects)
             boolean isMember = group.getMembers().stream()
                     .anyMatch(m -> m.getId().equals(user.getId()));
             if (!isMember) {
@@ -89,26 +89,26 @@ public class ExpenseService {
             participants.add(user);
         }
 
-        // 5. Expense banao
+        // 5. Build the expense
         LocalDate spentOn = request.spentOn != null ? request.spentOn : LocalDate.now();
         Expense expense = new Expense(group, paidBy, request.description.trim(), request.amount, spentOn);
 
-        // 6. Paisa barabar baanto
+        // 6. Split the money equally
         List<BigDecimal> parts = splitEqually(request.amount, participants.size());
         for (int i = 0; i < participants.size(); i++) {
             expense.addShare(new ExpenseShare(participants.get(i), parts.get(i)));
         }
 
-        // 7. Save karo (shares cascade se khud save ho jayenge)
+        // 7. Save (the shares are saved through cascade)
         return expenseRepository.save(expense);
     }
 
     /**
-     * Amount ko n logon me barabar baantta hai, bina ek paisa idhar-udhar kiye.
-     * Example: 100 ko 3 me -> 33.33, 33.33, 33.34
-     * (aakhri wale ko bacha hua paisa de dete hain, taaki total exact 100 rahe)
+     * Splits an amount equally between n people, without losing a single paisa.
+     * Example: 100 between 3 -> 33.33, 33.33, 33.34
+     * (the leftover paisa goes to one person, so the total stays exactly 100)
      *
-     * RoundingMode.DOWN isliye ki har hissa 33.33 aaye aur bacha hua 0.01 alag se mile.
+     * RoundingMode.DOWN so every share is 33.33 and the remaining 0.01 is handled separately.
      */
     public static List<BigDecimal> splitEqually(BigDecimal amount, int people) {
         List<BigDecimal> parts = new ArrayList<>();
@@ -121,7 +121,7 @@ public class ExpenseService {
         for (int i = 0; i < people; i++) {
             BigDecimal part = base;
             if (i == 0) {
-                // pehle participant ko bacha hua paisa (0.01 - 0.03) mil jata hai
+                // the first participant takes the leftover (0.01 - 0.03)
                 part = part.add(remainder);
             }
             parts.add(part);

@@ -7,7 +7,7 @@ import com.shashi.expensesplit.model.Group;
 import com.shashi.expensesplit.model.User;
 
 /**
- * Group ka response: id, naam aur uske members ki list.
+ * Group response: id, name and its members.
  */
 public class GroupDto {
 

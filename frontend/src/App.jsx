@@ -6,13 +6,13 @@ import GroupView from "./components/GroupView";
 import BalancePanel from "./components/BalancePanel";
 
 /**
- * App = poore frontend ka boss component.
- * Yahan data (state) rehta hai, aur bachche components sirf dikhate hain.
- * Isko "lifting state up" kehte hain: ek hi jagah data, sabko props se mile.
+ * App = the boss component of the whole frontend.
+ * It holds the data (state); the child components only render it.
+ * This is called "lifting state up": data in one place, shared through props.
  */
 export default function App() {
   const [me, setMe] = useState(null);             // logged in user
-  const [checking, setChecking] = useState(true); // page load par token check chal raha hai
+  const [checking, setChecking] = useState(true); // a token check is running on page load
 
   const [users, setUsers] = useState([]);
   const [groups, setGroups] = useState([]);
@@ -26,7 +26,7 @@ export default function App() {
 
   const selectedGroup = groups.find((g) => g.id === selectedGroupId) || null;
 
-  // Page khulte hi: agar localStorage me token hai to "main kaun hoon" puchho
+  // On page load: if a token is in localStorage, ask "who am I"
   useEffect(() => {
     async function checkLogin() {
       if (!getToken()) {
@@ -36,14 +36,14 @@ export default function App() {
       try {
         setMe(await api.me());
       } catch (err) {
-        setToken(null); // token purana ya galat hai
+        setToken(null); // the token is old or invalid
       }
       setChecking(false);
     }
     checkLogin();
   }, []);
 
-  // Saara data ek saath laane wala function. Har change ke baad isko call karte hain.
+  // Loads all the data at once. Called after every change.
   const refresh = useCallback(async () => {
     if (!me) return;
 
@@ -52,7 +52,7 @@ export default function App() {
       setUsers(userList);
       setGroups(groupList);
 
-      // pehle wala group na mile to pehla group select karo
+      // if the previous group is gone, select the first one
       let id = selectedGroupId;
       if (!groupList.some((g) => g.id === id)) {
         id = groupList.length > 0 ? groupList[0].id : null;
@@ -83,7 +83,7 @@ export default function App() {
     refresh();
   }, [refresh]);
 
-  // Chhota helper: har action ke try/catch boilerplate se bachne ke liye
+  // Small helper so every action does not repeat the same try/catch
   async function run(action, successMessage) {
     try {
       await action();

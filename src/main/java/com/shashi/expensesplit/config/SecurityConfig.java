@@ -13,14 +13,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import com.shashi.expensesplit.security.JwtAuthFilter;
 
 /**
- * Poore app ki security setting.
+ * Security settings for the whole app.
  *
- * Yahan 4 important decisions hain:
- * 1. /api/auth/** khula hai (login/register ke liye token chahiye hi nahi)
- * 2. Baaki /api/** ke liye valid JWT chahiye
- * 3. Session nahi rakhte (STATELESS) kyunki har request me token aata hai
- * 4. CSRF band kiya hai - CSRF session/cookie wali apps ke liye hota hai,
- *    token wali stateless API me iski zaroorat nahi
+ * Four important decisions here:
+ * 1. /api/auth/** is open (getting a token cannot itself need a token)
+ * 2. Every other /api/** needs a valid JWT
+ * 3. No sessions (STATELESS), because every request carries a token
+ * 4. CSRF is disabled: it protects session/cookie based apps,
+ *    a token based stateless API does not need it
  */
 @Configuration
 @EnableWebSecurity
@@ -32,7 +32,7 @@ public class SecurityConfig {
         this.jwtAuthFilter = jwtAuthFilter;
     }
 
-    /** BCrypt password encoder: password ko hash karta hai aur hash se match karta hai */
+    /** BCrypt password encoder: hashes a password, and matches a raw password against a hash */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -45,27 +45,27 @@ public class SecurityConfig {
                 .cors().and()
                 .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS).and()
                 .authorizeRequests()
-                    // login/register bina token ke chalne chahiye
+                    // login/register must work without a token
                     .antMatchers("/api/auth/**").permitAll()
-                    // H2 database console (sirf development me kaam aata hai)
+                    // H2 database console (development only)
                     .antMatchers("/h2-console/**").permitAll()
-                    // baaki saare API endpoints ke liye login zaroori
+                    // every other API endpoint needs a login
                     .antMatchers("/api/**").authenticated()
-                    // React ki build hui files (index.html, js, css) sabke liye khuli
+                    // the built React files (index.html, js, css) are open to everyone
                     .anyRequest().permitAll()
                 .and()
                 .exceptionHandling()
-                    // Token nahi hai / galat hai to JSON me 401 bhejo (HTML page nahi)
+                    // no token / bad token -> send a JSON 401, not an HTML page
                     .authenticationEntryPoint((request, response, ex) -> {
                         response.setStatus(401);
                         response.setContentType("application/json");
                         response.getWriter().write("{\"message\":\"Login karo: token nahi mila ya expire ho gaya\"}");
                     })
                 .and()
-                // H2 console iframe me khulta hai, isliye same origin frame allow kiya
+                // the H2 console opens inside an iframe, so allow same-origin frames
                 .headers().frameOptions().sameOrigin()
                 .and()
-                // JWT filter ko standard username/password filter se pehle chalao
+                // run the JWT filter before the standard username/password filter
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

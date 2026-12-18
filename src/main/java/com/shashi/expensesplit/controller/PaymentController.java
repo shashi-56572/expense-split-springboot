@@ -24,12 +24,12 @@ import com.shashi.expensesplit.security.SecurityUtils;
 import com.shashi.expensesplit.service.PaymentService;
 
 /**
- * Settle-up payment ke endpoints. Har endpoint se pehle GroupGuard check karta hai
- * ki logged-in user us group ka member hai.
+ * Settle-up payment endpoints. Every one of them first asks GroupGuard
+ * whether the logged in user is a member of that group.
  *
- *  POST /api/groups/{id}/payments/order          -> order banao
- *  POST /api/groups/{id}/payments/verify         -> Razorpay signature verify karo (asli flow)
- *  POST /api/groups/{id}/payments/{pid}/mock-pay -> mock mode me payment simulate karo
+ *  POST /api/groups/{id}/payments/order          -> create an order
+ *  POST /api/groups/{id}/payments/verify         -> verify the Razorpay signature (real flow)
+ *  POST /api/groups/{id}/payments/{pid}/mock-pay -> simulate a payment in mock mode
  *  GET  /api/groups/{id}/payments                -> payment history
  */
 @RestController

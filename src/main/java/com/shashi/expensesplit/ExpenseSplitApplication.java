@@ -4,15 +4,15 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * Ye app ka entry point hai.
+ * This is the entry point of the app.
  * @SpringBootApplication = @Configuration + @EnableAutoConfiguration + @ComponentScan
- * Matlab: Spring khud saari classes scan karega aur zaroori setup (Tomcat, JPA, Jackson) bana dega.
+ * In short: Spring scans every class itself and sets up what is needed (Tomcat, JPA, Jackson).
  */
 @SpringBootApplication
 public class ExpenseSplitApplication {
 
     public static void main(String[] args) {
-        // main() se hi poori Spring application start hoti hai
+        // main() is where the whole Spring application starts
         SpringApplication.run(ExpenseSplitApplication.class, args);
     }
 }

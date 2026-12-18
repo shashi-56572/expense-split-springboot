@@ -33,15 +33,15 @@ import com.shashi.expensesplit.service.BalanceService;
 import com.shashi.expensesplit.service.ExpenseService;
 
 /**
- * Group ke endpoints:
- *  GET    /api/groups                   -> mere groups
- *  POST   /api/groups                   -> naya group (banane wala khud member ban jata hai)
- *  POST   /api/groups/{id}/members      -> member add karo
- *  GET    /api/groups/{id}/expenses     -> group ke kharch
- *  POST   /api/groups/{id}/expenses     -> naya kharch
- *  GET    /api/groups/{id}/balances     -> kaun kisko kitna de
+ * Group endpoints:
+ *  GET    /api/groups                   -> my groups
+ *  POST   /api/groups                   -> new group (the creator becomes a member)
+ *  POST   /api/groups/{id}/members      -> add a member
+ *  GET    /api/groups/{id}/expenses     -> expenses of the group
+ *  POST   /api/groups/{id}/expenses     -> new expense
+ *  GET    /api/groups/{id}/balances     -> who owes whom
  *
- * Har endpoint group ka member hone par hi chalta hai (GroupGuard).
+ * Every endpoint runs only if you are a member of that group (GroupGuard).
  */
 @RestController
 @RequestMapping("/api/groups")
@@ -71,7 +71,7 @@ public class GroupController {
         this.groupGuard = groupGuard;
     }
 
-    /** Sirf apne groups */
+    /** Only my own groups */
     @GetMapping
     public List<GroupDto> listGroups() {
         User me = SecurityUtils.currentUser();
@@ -81,7 +81,7 @@ public class GroupController {
                 .collect(Collectors.toList());
     }
 
-    /** Naya group: banane wala automatically pehla member hota hai */
+    /** New group: the creator automatically becomes the first member */
     @PostMapping
     public ResponseEntity<GroupDto> createGroup(@RequestBody CreateGroupRequest request) {
         if (request.name == null || request.name.trim().isEmpty()) {
@@ -90,13 +90,13 @@ public class GroupController {
 
         User me = SecurityUtils.currentUser();
         Group group = new Group(request.name.trim());
-        group.addMember(me);          // warna banane wala khud apna group na dekh paata
+        group.addMember(me);          // otherwise the creator could not see their own group
 
         Group saved = groupRepository.save(group);
         return ResponseEntity.status(HttpStatus.CREATED).body(GroupDto.from(saved));
     }
 
-    /** Group me member add karo (sirf existing member hi kar sakta hai) */
+    /** Add a member to the group (only an existing member can do this) */
     @PostMapping("/{groupId}/members")
     public GroupDto addMember(@PathVariable Long groupId, @RequestBody AddMemberRequest request) {
         Group group = groupGuard.loadForMember(groupId);
@@ -128,7 +128,7 @@ public class GroupController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ExpenseDto.from(saved));
     }
 
-    /** Balance + settle-up plan (PAID payments bhi count hote hain) */
+    /** Balances + settle-up plan (PAID payments are counted too) */
     @GetMapping("/{groupId}/balances")
     public GroupBalanceDto balances(@PathVariable Long groupId) {
         Group group = groupGuard.loadForMember(groupId);

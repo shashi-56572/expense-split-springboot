@@ -12,28 +12,28 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.shashi.expensesplit.service.ApiException;
 
 /**
- * @RestControllerAdvice = poore app ke exceptions ek jagah pakadta hai.
- * Isse har controller me try-catch likhne ki zaroorat nahi padti,
- * aur frontend ko hamesha ek saaf JSON milta hai: { "message": "..." }
+ * @RestControllerAdvice catches the exceptions of the whole app in one place.
+ * No try-catch in every controller, and the frontend always gets
+ * a clean JSON body: { "message": "..." }
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Hamari khud ki exception (404, 400, 409 etc.)
+    // Our own exception (404, 400, 409 etc.)
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, String>> handleApiException(ApiException ex) {
         return ResponseEntity.status(ex.getStatus())
                 .body(Collections.singletonMap("message", ex.getMessage()));
     }
 
-    // Jab frontend galat JSON bhejta hai (jaise amount me "abc")
+    // When the frontend sends broken JSON (for example "abc" as amount)
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> handleBadJson(HttpMessageNotReadableException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Collections.singletonMap("message", "JSON galat hai ya koi field ka type galat hai"));
     }
 
-    // Baaki koi bhi unexpected error
+    // Any other unexpected error
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleOther(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

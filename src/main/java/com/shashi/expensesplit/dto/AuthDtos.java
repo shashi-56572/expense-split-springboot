@@ -1,24 +1,24 @@
 package com.shashi.expensesplit.dto;
 
 /**
- * Login/register ki request aur response classes.
+ * Request and response classes for login/register.
  */
 public class AuthDtos {
 
-    /** POST /api/auth/register ka body */
+    /** Body of POST /api/auth/register */
     public static class RegisterRequest {
         public String name;
         public String email;
         public String password;
     }
 
-    /** POST /api/auth/login ka body */
+    /** Body of POST /api/auth/login */
     public static class LoginRequest {
         public String email;
         public String password;
     }
 
-    /** Login/register ka response: token + user ki info */
+    /** Response of login/register: the token + user info */
     public static class AuthResponse {
         public String token;
         public UserDto user;

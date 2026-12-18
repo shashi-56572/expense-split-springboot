@@ -14,15 +14,15 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 
 /**
- * JWT (JSON Web Token) banane aur padhne ka kaam.
+ * Creating and reading JWTs (JSON Web Tokens).
  *
- * JWT kya hai? Ek string jisme 3 parts hote hain: header.payload.signature
- *  - payload me hum likhte hain "ye token shashi@example.com ka hai, aur 2 ghante tak valid hai"
- *  - signature server ke secret se banta hai, isliye koi payload badal nahi sakta
- *    (badlega to signature match nahi karega)
+ * What is a JWT? A string with three parts: header.payload.signature
+ *  - the payload says "this token belongs to shashi@example.com and is valid for 2 hours"
+ *  - the signature is built with the server's secret, so nobody can change the payload
+ *    (if they do, the signature no longer matches)
  *
- * Server session yaad nahi rakhta - har request me token aata hai aur server
- * signature check karke maan leta hai. Isko "stateless authentication" kehte hain.
+ * The server keeps no session: every request carries the token and the server
+ * trusts it after checking the signature. This is called "stateless authentication".
  */
 @Service
 public class JwtService {
@@ -32,26 +32,26 @@ public class JwtService {
 
     public JwtService(@Value("${app.jwt.secret}") String secret,
                       @Value("${app.jwt.expiry-minutes:120}") long expiryMinutes) {
-        // Secret string ko HMAC key me badal dete hain (kam se kam 32 characters ka hona chahiye)
+        // Turn the secret string into an HMAC key (it must be at least 32 characters)
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expiryMillis = expiryMinutes * 60_000L;
     }
 
-    /** Naya token banao: subject me email, aur expire time */
+    /** Create a new token: email as the subject, plus an expiry time */
     public String generateToken(User user) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expiryMillis);
 
         return Jwts.builder()
                 .setSubject(user.getEmail())
-                .claim("name", user.getName())      // extra info (frontend me kaam aata hai)
+                .claim("name", user.getName())      // extra info (the frontend can use it)
                 .setIssuedAt(now)
                 .setExpiration(expiry)
                 .signWith(signingKey, SignatureAlgorithm.HS256)
                 .compact();
     }
 
-    /** Token se email nikalo. Token galat/expire ho to exception aata hai. */
+    /** Read the email out of a token. A bad or expired token throws an exception. */
     public String extractEmail(String token) {
         return Jwts.parserBuilder()
                 .setSigningKey(signingKey)
@@ -61,7 +61,7 @@ public class JwtService {
                 .getSubject();
     }
 
-    /** Token valid hai ya nahi (signature sahi + expire nahi hua) */
+    /** Is the token valid (correct signature and not expired)? */
     public boolean isValid(String token) {
         try {
             extractEmail(token);

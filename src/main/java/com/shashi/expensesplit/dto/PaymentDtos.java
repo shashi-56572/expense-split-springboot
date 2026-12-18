@@ -6,39 +6,39 @@ import java.time.LocalDateTime;
 import com.shashi.expensesplit.model.Payment;
 
 /**
- * Payment flow ki request/response classes.
+ * Request/response classes for the payment flow.
  */
 public class PaymentDtos {
 
-    /** POST /api/groups/{id}/payments/order ka body */
+    /** Body of POST /api/groups/{id}/payments/order */
     public static class CreateOrderRequest {
-        public Long toUserId;      // kisko paisa dena hai
+        public Long toUserId;      // who receives the money
         public BigDecimal amount;  // kitna
     }
 
     /**
-     * Order banne ke baad frontend ko ye milta hai.
-     * mock = true ka matlab Razorpay keys nahi lagi hain, isliye
-     * app "simulate payment" button dikhata hai (asli paisa nahi jata).
+     * What the frontend gets after an order is created.
+     * mock = true means no Razorpay keys are configured, so the app
+     * shows a "simulate payment" button instead (no real money moves).
      */
     public static class CreateOrderResponse {
-        public Long paymentId;     // hamare database ki payment row
+        public Long paymentId;     // our own payment row in the database
         public String orderId;     // Razorpay order id
         public BigDecimal amount;
         public String currency;
-        public String keyId;       // Razorpay key id (frontend checkout ke liye)
+        public String keyId;       // Razorpay key id (used by the frontend checkout)
         public boolean mock;
         public String toName;
     }
 
-    /** POST /api/groups/{id}/payments/verify ka body (Razorpay checkout se aata hai) */
+    /** Body of POST /api/groups/{id}/payments/verify (comes from the Razorpay checkout) */
     public static class VerifyPaymentRequest {
         public String orderId;
         public String paymentId;
         public String signature;
     }
 
-    /** Payment ka response */
+    /** Response for a payment */
     public static class PaymentDto {
         public Long id;
         public String fromName;

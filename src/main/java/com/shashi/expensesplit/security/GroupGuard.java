@@ -9,12 +9,12 @@ import com.shashi.expensesplit.repository.GroupRepository;
 import com.shashi.expensesplit.service.ApiException;
 
 /**
- * Authorization ka rule ek hi jagah: "is group ka data sirf uske members dekh sakte hain".
+ * The authorization rule lives in one place: "only members can see a group's data".
  *
  * Authentication vs Authorization:
- *  - Authentication = aap kaun ho (login)
- *  - Authorization  = aap kya kar sakte ho (permission)
- * JWT login karata hai, ye class permission check karti hai.
+ *  - Authentication = who you are (login)
+ *  - Authorization  = what you are allowed to do (permission)
+ * JWT does the login, this class checks the permission.
  */
 @Component
 public class GroupGuard {
@@ -25,7 +25,7 @@ public class GroupGuard {
         this.groupRepository = groupRepository;
     }
 
-    /** Group laao, aur check karo ki logged-in user us group ka member hai */
+    /** Load the group, and check that the logged in user is a member of it */
     public Group loadForMember(Long groupId) {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Group nahi mila (id " + groupId + ")"));
@@ -34,8 +34,8 @@ public class GroupGuard {
     }
 
     public void requireMember(Group group, User user) {
-        // Members ko id se compare karte hain, object se nahi
-        // (Hibernate ke do object same row ke ho sakte hain par == false ho sakta hai)
+        // Compare members by id, not by object
+        // (Hibernate can hand out two objects for the same row where == is false)
         boolean member = group.getMembers().stream()
                 .anyMatch(m -> m.getId().equals(user.getId()));
 

@@ -1,9 +1,9 @@
-// Ye file backend se baat karne ka ek hi jagah hai.
-// Har component me fetch likhne se better hai - URL aur token handling ek jagah rahe.
+// This file is the single place that talks to the backend.
+// Better than a fetch in every component: the URL and token handling stay in one place.
 
 const TOKEN_KEY = "expense_split_token";
 
-// Token browser ke localStorage me rakhte hain, taaki page refresh par login bana rahe
+// The token lives in localStorage so a page refresh keeps you logged in
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -23,31 +23,31 @@ async function request(path, options = {}) {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      // JWT yahan bhejte hain. Spring Security isko padhkar user pehchanta hai.
+      // The JWT goes here. Spring Security reads it and identifies the user.
       ...(token ? { Authorization: "Bearer " + token } : {}),
       ...(options.headers || {}),
     },
   });
 
-  // Token expire ho gaya / galat hai -> logout
+  // Token expired / invalid -> log out
   if (response.status === 401) {
     setToken(null);
     throw new Error("Session khatam ho gaya, dobara login karo");
   }
 
   if (!response.ok) {
-    // Backend hamesha { message: "..." } bhejta hai (GlobalExceptionHandler)
+    // The backend always sends { message: "..." } (GlobalExceptionHandler)
     let message = "Kuch galat ho gaya";
     try {
       const body = await response.json();
       if (body.message) message = body.message;
     } catch (e) {
-      // body JSON nahi thi, default message hi rakho
+      // the body was not JSON, keep the default message
     }
     throw new Error(message);
   }
 
-  // 204 (delete) me koi body nahi hoti
+  // 204 (delete) has no body
   if (response.status === 204) return null;
   return response.json();
 }

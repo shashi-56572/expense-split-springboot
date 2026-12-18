@@ -7,17 +7,17 @@ export default defineConfig({
 
   server: {
     port: 5173,
-    // Development me React 5173 par hai aur Spring Boot 8080 par.
-    // Ye proxy /api wali request Spring Boot ko bhej deta hai,
-    // isliye code me poora URL likhne ki zaroorat nahi padti.
+    // In development React runs on 5173 and Spring Boot on 8080.
+    // This proxy forwards /api requests to Spring Boot,
+    // so the code never needs a full URL.
     proxy: {
       "/api": "http://localhost:8080",
     },
   },
 
   build: {
-    // Build hui files seedha Spring Boot ke static folder me jati hain,
-    // taaki ek hi app (8080) se frontend + backend dono chalein.
+    // The build output goes straight into Spring Boot's static folder,
+    // so one app (8080) serves both frontend and backend.
     outDir: "../src/main/resources/static",
     emptyOutDir: true,
   },

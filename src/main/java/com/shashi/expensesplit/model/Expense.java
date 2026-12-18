@@ -18,7 +18,7 @@ import javax.persistence.OneToMany;
 import javax.persistence.Table;
 
 /**
- * Expense = ek kharcha. Jaise "Pizza 900 rupaye, Shashi ne paya, 3 logon me split".
+ * Expense = one spend. For example "Pizza 900 rupees, paid by Shashi, split between 3 people".
  */
 @Entity
 @Table(name = "expense")
@@ -28,12 +28,12 @@ public class Expense {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Kis group ka kharcha hai. @ManyToOne = bahut expenses, ek group.
+    // Which group this expense belongs to. @ManyToOne = many expenses, one group.
     @ManyToOne(optional = false, fetch = FetchType.EAGER)
     @JoinColumn(name = "group_id", nullable = false)
     private Group group;
 
-    // Kisne paisa diya (paid by). Ye user ka id "paid_by" column me jayega.
+    // Who paid. The user's id goes into the "paid_by" column.
     @ManyToOne(optional = false, fetch = FetchType.EAGER)
     @JoinColumn(name = "paid_by", nullable = false)
     private User paidBy;
@@ -42,9 +42,9 @@ public class Expense {
     private String description;
 
     /**
-     * Paisa hamesha BigDecimal me rakhte hain, double me nahi.
-     * double me 0.1 + 0.2 = 0.30000000000000004 aata hai, jo paise ke liye galat hai.
-     * precision=12, scale=2 matlab total 12 digit, decimal ke baad 2 digit (jaise 99999999.99).
+     * Money is always kept in BigDecimal, never in double.
+     * With double, 0.1 + 0.2 gives 0.30000000000000004, which is wrong for money.
+     * precision=12, scale=2 means 12 digits in total, 2 after the decimal point (like 99999999.99).
      */
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
@@ -53,9 +53,9 @@ public class Expense {
     private LocalDate spentOn;
 
     /**
-     * Ek expense ke kai hisse (shares) hote hain - har participant ka ek hissa.
-     * cascade = ALL matlab expense save karo to uske shares bhi khud save ho jayein.
-     * orphanRemoval = true matlab share hata do to database se bhi delete ho jaye.
+     * One expense has many shares, one per participant.
+     * cascade = ALL means saving the expense saves its shares too.
+     * orphanRemoval = true means removing a share also deletes it from the database.
      */
     @OneToMany(mappedBy = "expense", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<ExpenseShare> shares = new ArrayList<>();
@@ -71,7 +71,7 @@ public class Expense {
         this.spentOn = spentOn;
     }
 
-    // Ek share add karne ka helper (expense ka reference khud set kar deta hai)
+    // Helper to add a share (it sets the expense reference itself)
     public void addShare(ExpenseShare share) {
         share.setExpense(this);
         this.shares.add(share);

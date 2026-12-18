@@ -13,9 +13,9 @@ import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 
 /**
- * ExpenseShare = ek expense ka ek hissa.
- * Agar 900 ka pizza 3 logon me bata hai to 3 shares banenge: 300, 300, 300.
- * Isi table se pata chalta hai "kis par kitna baaki hai".
+ * ExpenseShare = one share of one expense.
+ * If a 900 pizza is split between 3 people, three shares are created: 300, 300, 300.
+ * This table is what tells us "who still owes how much".
  */
 @Entity
 @Table(name = "expense_share")
@@ -25,12 +25,12 @@ public class ExpenseShare {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Ye hissa kis expense ka hai
+    // Which expense this share belongs to
     @ManyToOne(optional = false, fetch = FetchType.EAGER)
     @JoinColumn(name = "expense_id", nullable = false)
     private Expense expense;
 
-    // Ye hissa kis user ka hai (usne itna paisa "khaya" hai)
+    // Which user this share belongs to (this is what they consumed)
     @ManyToOne(optional = false, fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;

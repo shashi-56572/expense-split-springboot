@@ -19,20 +19,20 @@ import com.shashi.expensesplit.model.Payment;
 import com.shashi.expensesplit.model.User;
 
 /**
- * BalanceService ka kaam: "kaun kisko kitna de" nikalna.
+ * What BalanceService does: work out "who owes whom".
  *
- * Teen cheezein count hoti hain:
- *  1. Kisne kitna paya  -> uska balance plus
- *  2. Kiska kitna hissa bana (share) -> uska balance minus
- *  3. Jo settle-up payment ho chuka (PAID) -> bhejne wale ka minus kam, lene wale ka plus kam
+ * Three things are counted:
+ *  1. How much each person paid -> that adds to their balance
+ *  2. How much each person's share was -> that subtracts from their balance
+ *  3. Settle-up payments already PAID -> the sender's debt drops, the receiver's credit drops
  *
- * Uske baad chhoti "settle up" list banti hai (kam se kam transfers).
+ * After that a short "settle up" list is built (with as few transfers as possible).
  */
 @Service
 public class BalanceService {
 
     public GroupBalanceDto calculate(Group group, List<Expense> expenses, List<Payment> paidPayments) {
-        // Step 1: har member ka balance 0 se shuru
+        // Step 1: every member starts at 0
         Map<Long, BigDecimal> net = new LinkedHashMap<>();
         Map<Long, String> names = new LinkedHashMap<>();
         for (User member : group.getMembers()) {
@@ -42,7 +42,7 @@ public class BalanceService {
 
         BigDecimal totalSpent = BigDecimal.ZERO;
 
-        // Har expense ke liye: jisne paya usko plus, har participant ko minus
+        // For every expense: the payer gets plus, every participant gets minus
         for (Expense expense : expenses) {
             totalSpent = totalSpent.add(expense.getAmount());
 
@@ -53,15 +53,15 @@ public class BalanceService {
             }
         }
 
-        // Jo paisa Razorpay se settle ho chuka hai, wo balance se hatao
+        // Subtract the money already settled through Razorpay
         for (Payment payment : paidPayments) {
-            // bhejne wale ka udhaar kam hua (+)
+            // the sender's debt went down (+)
             add(net, names, payment.getFromUser().getId(), payment.getFromUser().getName(), payment.getAmount());
-            // lene wale ko mil gaya (-)
+            // the receiver got the money (-)
             add(net, names, payment.getToUser().getId(), payment.getToUser().getName(), payment.getAmount().negate());
         }
 
-        // Step 2: response banao
+        // Step 2: build the response
         GroupBalanceDto result = new GroupBalanceDto();
         result.groupId = group.getId();
         result.groupName = group.getName();
@@ -75,7 +75,7 @@ public class BalanceService {
         return result;
     }
 
-    /** Ek user ke balance me amount jodta hai (naya user ho to entry bana deta hai) */
+    /** Adds an amount to one user's balance (creates the entry for a new user) */
     private void add(Map<Long, BigDecimal> net, Map<Long, String> names, Long userId, String name, BigDecimal amount) {
         BigDecimal current = net.getOrDefault(userId, BigDecimal.ZERO);
         net.put(userId, current.add(amount));
@@ -84,13 +84,13 @@ public class BalanceService {
 
     /**
      * Greedy settle-up:
-     * - jisko dena hai (negative balance) = debtor
-     * - jisko lena hai (positive balance) = creditor
-     * - sabse bada debtor + sabse bada creditor ko milao, jitna chhota amount utna transfer karo,
-     *   phir dono ke balance kam karo. Jab tak koi bacha hai, repeat.
+     * - someone who owes (negative balance) = debtor
+     * - someone who is owed (positive balance) = creditor
+     * - match the biggest debtor with the biggest creditor, transfer the smaller amount,
+     *   then reduce both balances. Repeat while anything is left.
      *
-     * Ye hamesha kaam karta hai kyunki saare balances ka sum 0 hota hai,
-     * aur transfers ki sankhya (n-1) ya usse kam rehti hai.
+     * This always works because all balances sum to 0,
+     * and the number of transfers stays at (n-1) or less.
      */
     private List<SettlementDto> settleUp(Map<Long, BigDecimal> net, Map<Long, String> names) {
         List<MemberBalanceDto> debtors = new ArrayList<>();
@@ -105,7 +105,7 @@ public class BalanceService {
             }
         }
 
-        // Bada amount pehle (descending)
+        // Biggest amount first (descending)
         Comparator<MemberBalanceDto> byAmountDesc = (a, b) -> b.net.compareTo(a.net);
         debtors.sort(byAmountDesc);
         creditors.sort(byAmountDesc);
@@ -118,7 +118,7 @@ public class BalanceService {
             MemberBalanceDto debtor = debtors.get(d);
             MemberBalanceDto creditor = creditors.get(c);
 
-            // jitna chhota amount, utna transfer karo
+            // transfer the smaller of the two amounts
             BigDecimal amount = debtor.net.min(creditor.net);
 
             settlements.add(new SettlementDto(

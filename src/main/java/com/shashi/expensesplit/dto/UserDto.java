@@ -3,9 +3,9 @@ package com.shashi.expensesplit.dto;
 import com.shashi.expensesplit.model.User;
 
 /**
- * DTO = Data Transfer Object. Ye wahi data hai jo API bahar bhejti hai.
- * Entity ko seedha JSON me nahi bhejte, kyunki entity me database ki cheezein
- * (jaise lazy collections) hoti hain jo JSON banate waqt error ya extra data de deti hain.
+ * DTO = Data Transfer Object. This is the data the API sends out.
+ * We never send an entity as JSON directly: an entity carries database concerns
+ * (such as lazy collections) that cause errors or leak extra data while serialising.
  */
 public class UserDto {
 
@@ -19,7 +19,7 @@ public class UserDto {
         this.email = email;
     }
 
-    // Entity se DTO banane ka chhota helper
+    // Small helper that turns an entity into a DTO
     public static UserDto from(User user) {
         return new UserDto(user.getId(), user.getName(), user.getEmail());
     }

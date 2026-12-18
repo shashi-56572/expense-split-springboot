@@ -8,16 +8,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.shashi.expensesplit.model.Payment;
 
 /**
- * Payment ke database operations.
+ * Database operations for payments.
  */
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
-    // Razorpay order id se payment dhundo (verify karte waqt chahiye)
+    // Find a payment by its Razorpay order id (needed while verifying)
     Optional<Payment> findByRazorpayOrderId(String razorpayOrderId);
 
-    // Ek group ki saari payments, naye pehle
+    // All payments of a group, newest first
     List<Payment> findByGroupIdOrderByIdDesc(Long groupId);
 
-    // Sirf PAID payments (balance nikalne ke liye)
+    // Only PAID payments (used for the balance)
     List<Payment> findByGroupIdAndStatus(Long groupId, String status);
 }

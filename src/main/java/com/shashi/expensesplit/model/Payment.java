@@ -14,14 +14,14 @@ import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 
 /**
- * Payment = ek settle-up ka record. Jab "Rahul, Shashi ko 500 de" wali line par
- * Razorpay se payment hota hai, to yahan ek row banti hai.
+ * Payment = one settle-up record. When "Rahul pays Shashi 500" is paid through
+ * Razorpay, one row is created here.
  *
- * Status do hi hote hain:
- *  - CREATED : order ban gaya par payment complete nahi hua
- *  - PAID    : Razorpay ne payment confirm kar diya (signature verify hua)
+ * There are only two statuses:
+ *  - CREATED : the order exists but the payment is not complete
+ *  - PAID    : Razorpay confirmed the payment (the signature was verified)
  *
- * Balance nikalte waqt sirf PAID payments ginte hain.
+ * Only PAID payments are counted when balances are calculated.
  */
 @Entity
 @Table(name = "payment")
@@ -38,12 +38,12 @@ public class Payment {
     @JoinColumn(name = "group_id", nullable = false)
     private Group group;
 
-    // Kisne paisa bheja (jispar udhaar tha)
+    // Who sent the money (the person who owed)
     @ManyToOne(optional = false, fetch = FetchType.EAGER)
     @JoinColumn(name = "from_user_id", nullable = false)
     private User fromUser;
 
-    // Kisko paisa mila (jiska paisa baaki tha)
+    // Who received the money (the person who was owed)
     @ManyToOne(optional = false, fetch = FetchType.EAGER)
     @JoinColumn(name = "to_user_id", nullable = false)
     private User toUser;
@@ -54,11 +54,11 @@ public class Payment {
     @Column(nullable = false, length = 20)
     private String status;
 
-    // Razorpay ka order id (jaise order_MockAbc123). Unique rakha hai taaki duplicate na bane.
+    // Razorpay order id (like order_MockAbc123). Unique so it cannot be duplicated.
     @Column(unique = true, length = 100)
     private String razorpayOrderId;
 
-    // Payment hone ke baad Razorpay ka payment id (jaise pay_MockXyz456)
+    // Razorpay payment id after the payment (like pay_MockXyz456)
     @Column(length = 100)
     private String razorpayPaymentId;
 

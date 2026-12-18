@@ -8,9 +8,9 @@ import javax.persistence.Id;
 import javax.persistence.Table;
 
 /**
- * User = ek insaan jo app use karta hai (group ka member + login karne wala account).
- * @Entity ka matlab: is class ka ek table database me banega.
- * Table ka naam "app_user" rakha hai kyunki "user" SQL me reserved word hai.
+ * User = a person using the app (a group member and a login account).
+ * @Entity means: this class becomes a table in the database.
+ * The table is named "app_user" because "user" is a reserved word in SQL.
  */
 @Entity
 @Table(name = "app_user")
@@ -23,20 +23,20 @@ public class User {
     @Column(nullable = false, length = 100)
     private String name;
 
-    // Email hi login ka username hai, isliye unique
+    // Email is the login username, so it is unique
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
     /**
-     * Password kabhi plain text me save nahi karte.
-     * Yahan BCrypt hash rehta hai, jaise "$2a$10$Xk...".
-     * BCrypt ek hi password ka har baar alag hash banata hai (salt ki wajah se),
-     * aur usko wapas password me badalna practically possible nahi hai.
+     * Passwords are never stored in plain text.
+     * This holds the BCrypt hash, like "$2a$10$Xk...".
+     * BCrypt produces a different hash for the same password every time (because of the salt),
+     * and turning it back into the password is practically impossible.
      */
     @Column(nullable = false, length = 100)
     private String passwordHash;
 
-    // JPA ko default constructor chahiye hota hai (Hibernate isse object banata hai)
+    // JPA needs a default constructor (Hibernate uses it to create objects)
     public User() {
     }
 

@@ -11,13 +11,13 @@ import com.shashi.expensesplit.dto.UserDto;
 import com.shashi.expensesplit.repository.UserRepository;
 
 /**
- * GET /api/users -> saare users ki list.
+ * GET /api/users -> list of all users.
  *
- * Naya user banane ke liye alag endpoint nahi hai: user account banta hai
- * /api/auth/register se, kyunki account ke saath password bhi chahiye hota hai.
+ * There is no separate endpoint to create a user: an account is created by
+ * /api/auth/register, because an account needs a password as well.
  *
- * Note: ye list sirf logged-in user ko milti hai (SecurityConfig me /api/** protected hai).
- * Real app me aap isko sirf "jinke saath group share hai" tak limit karoge.
+ * Note: this list is only available to a logged in user (/api/** is protected in SecurityConfig).
+ * A real app would limit it to people you already share a group with.
  */
 @RestController
 @RequestMapping("/api/users")
@@ -33,7 +33,7 @@ public class UserController {
     public List<UserDto> listUsers() {
         return userRepository.findAll()
                 .stream()
-                .map(UserDto::from)          // har User ko UserDto me badlo
+                .map(UserDto::from)          // turn each User into a UserDto
                 .collect(Collectors.toList());
     }
 }

@@ -15,11 +15,11 @@ import javax.persistence.ManyToMany;
 import javax.persistence.Table;
 
 /**
- * Group = logon ka ek jhund jinke beech kharcha split hota hai
- * (jaise "Flat 302", "Goa Trip", "Office Lunch").
+ * Group = a set of people who split expenses together
+ * (for example "Flat 302", "Goa Trip", "Office Lunch").
  */
 @Entity
-@Table(name = "expense_group") // "group" bhi SQL me reserved word hai, isliye expense_group
+@Table(name = "expense_group") // "group" is a reserved word in SQL too, hence expense_group
 public class Group {
 
     @Id
@@ -30,11 +30,11 @@ public class Group {
     private String name;
 
     /**
-     * Ek group me bahut members hote hain, aur ek user bahut groups me ho sakta hai.
-     * Isliye @ManyToMany. Iske liye ek beech ka table "group_member" banega
-     * jisme sirf (group_id, user_id) ki rows hongi.
-     * FetchType.EAGER = group load hote hi members bhi load ho jayein
-     * (chhote data me simple rehta hai, lazy-loading ki error nahi aati).
+     * A group has many members, and a user can be in many groups.
+     * That is why @ManyToMany. It creates a join table "group_member"
+     * holding only (group_id, user_id) rows.
+     * FetchType.EAGER loads the members together with the group
+     * (simple for small data, and avoids lazy-loading errors).
      */
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
@@ -50,7 +50,7 @@ public class Group {
         this.name = name;
     }
 
-    // Ek member add karne ka chhota helper
+    // Small helper to add a member
     public void addMember(User user) {
         this.members.add(user);
     }

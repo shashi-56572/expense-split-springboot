@@ -3,9 +3,9 @@ package com.shashi.expensesplit.service;
 import org.springframework.http.HttpStatus;
 
 /**
- * Apni khud ki exception. Jab bhi kuch galat ho (user nahi mila, amount galat hai),
- * hum isse throw karte hain aur GlobalExceptionHandler use saaf JSON message me badal deta hai.
- * RuntimeException extend kiya hai taaki try-catch likhne ki zaroorat na pade.
+ * Our own exception. Whenever something is wrong (user not found, bad amount)
+ * we throw this, and GlobalExceptionHandler turns it into a clean JSON message.
+ * It extends RuntimeException so we do not have to declare try-catch everywhere.
  */
 public class ApiException extends RuntimeException {
 

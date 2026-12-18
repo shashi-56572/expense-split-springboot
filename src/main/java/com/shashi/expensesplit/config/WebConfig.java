@@ -5,14 +5,14 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * CORS (Cross-Origin Resource Sharing) ki setting.
+ * CORS (Cross-Origin Resource Sharing) settings.
  *
- * Problem: development me React 5173 port par chalta hai aur Spring 8080 par.
- * Browser ke liye ye "do alag origin" hain, isliye browser API call block kar deta hai.
- * Solution: Spring ko bolo ki 5173 se aane wali request allow kare.
+ * Problem: in development React runs on port 5173 and Spring on 8080.
+ * For the browser these are two different origins, so it blocks the API call.
+ * Solution: tell Spring to allow requests coming from 5173.
  *
- * Production me ye zaroorat nahi padti kyunki build ki hui React files
- * Spring ke andar se hi serve hoti hain (same origin).
+ * Production does not need this: the built React files are served
+ * by Spring itself, so both are the same origin.
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {

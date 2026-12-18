@@ -19,12 +19,12 @@ import com.shashi.expensesplit.model.User;
 import com.shashi.expensesplit.repository.UserRepository;
 
 /**
- * Ye filter har request par chalta hai (OncePerRequestFilter = ek request par ek baar).
+ * This filter runs on every request (OncePerRequestFilter = once per request).
  *
- * Kaam: "Authorization: Bearer <token>" header padho, token check karo,
- * aur agar sahi hai to Spring ko bata do ki "ye request is user ki hai".
- * Agar token nahi hai ya galat hai, to kuch mat karo - aage Spring Security
- * khud 401 (unauthorized) de dega.
+ * What it does: read the "Authorization: Bearer <token>" header, check the token,
+ * and if it is valid tell Spring that "this request belongs to that user".
+ * If the token is missing or invalid it does nothing, and Spring Security
+ * answers with 401 (unauthorized) further down the chain.
  */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -44,27 +44,27 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String header = request.getHeader("Authorization");
 
-        // Header aisa dikhta hai: "Bearer eyJhbGciOi..."
+        // The header looks like this: "Bearer eyJhbGciOi..."
         if (header != null && header.startsWith("Bearer ")) {
-            String token = header.substring(7); // "Bearer " ke baad ka part
+            String token = header.substring(7); // everything after "Bearer "
 
             if (jwtService.isValid(token)) {
                 String email = jwtService.extractEmail(token);
                 Optional<User> user = userRepository.findByEmail(email);
 
-                // SecurityContext khali ho tabhi set karte hain (double set na ho)
+                // Only set it when the SecurityContext is still empty (do not overwrite)
                 if (user.isPresent() && SecurityContextHolder.getContext().getAuthentication() == null) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(user.get(), null, new ArrayList<>());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                    // Is line ke baad poore request me "logged in user" available hai
+                    // After this line the logged in user is available for the whole request
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             }
         }
 
-        // Aage badho (agli filter / controller tak)
+        // Carry on to the next filter / the controller
         filterChain.doFilter(request, response);
     }
 }

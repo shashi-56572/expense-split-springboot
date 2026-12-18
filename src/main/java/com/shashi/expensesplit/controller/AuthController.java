@@ -20,9 +20,9 @@ import com.shashi.expensesplit.security.SecurityUtils;
 import com.shashi.expensesplit.service.ApiException;
 
 /**
- * Login / register ka controller. Ye endpoints bina token ke khulte hain
- * (SecurityConfig me /api/auth/** permitAll hai), warna token lene ke liye
- * token maangna padega - jo circular ho jata.
+ * Login / register controller. These endpoints work without a token
+ * (/api/auth/** is permitAll in SecurityConfig); asking for a token in order
+ * to get a token would be circular.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -40,7 +40,7 @@ public class AuthController {
         this.jwtService = jwtService;
     }
 
-    /** POST /api/auth/register -> naya account + token */
+    /** POST /api/auth/register -> new account + token */
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
         if (request.name == null || request.name.trim().isEmpty()) {
@@ -58,7 +58,7 @@ public class AuthController {
             throw new ApiException(HttpStatus.CONFLICT, "Ye email pehle se registered hai, login karo");
         }
 
-        // Password ka sirf hash save hota hai, password nahi
+        // Only the hash of the password is stored, never the password itself
         String hash = passwordEncoder.encode(request.password);
         User saved = userRepository.save(new User(request.name.trim(), email, hash));
 
@@ -66,7 +66,7 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(token, UserDto.from(saved)));
     }
 
-    /** POST /api/auth/login -> email + password check, phir token */
+    /** POST /api/auth/login -> check email + password, then return a token */
     @PostMapping("/login")
     public AuthResponse login(@RequestBody LoginRequest request) {
         if (request.email == null || request.password == null) {
@@ -74,12 +74,12 @@ public class AuthController {
         }
 
         User user = userRepository.findByEmail(request.email.trim().toLowerCase())
-                // Security note: ye message jaan-boojh kar vague hai - hum nahi batate
-                // ki email galat hai ya password, warna attacker ko pata chal jayega
-                // ki kaun sa email registered hai.
+                // Security note: this message is vague on purpose. We never say
+                // whether the email or the password was wrong, otherwise an attacker
+                // could find out which emails are registered.
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Email ya password galat hai"));
 
-        // matches() hash banakar compare karta hai (BCrypt khud salt handle karta hai)
+        // matches() hashes the raw password and compares (BCrypt handles the salt itself)
         if (!passwordEncoder.matches(request.password, user.getPasswordHash())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Email ya password galat hai");
         }
@@ -87,7 +87,7 @@ public class AuthController {
         return new AuthResponse(jwtService.generateToken(user), UserDto.from(user));
     }
 
-    /** GET /api/auth/me -> abhi kaun logged in hai (frontend page reload par isse check karta hai) */
+    /** GET /api/auth/me -> who is logged in right now (the frontend checks this on reload) */
     @GetMapping("/me")
     public UserDto me() {
         return UserDto.from(SecurityUtils.currentUser());

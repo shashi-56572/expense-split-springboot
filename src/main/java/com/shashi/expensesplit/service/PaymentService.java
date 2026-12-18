@@ -32,22 +32,22 @@ import com.shashi.expensesplit.repository.PaymentRepository;
 import com.shashi.expensesplit.repository.UserRepository;
 
 /**
- * Razorpay (test mode) se settle-up payment.
+ * Settle-up payments through Razorpay (test mode).
  *
- * Poora flow 3 step me hota hai:
- *  1. createOrder()  -> hum Razorpay par "order" banate hain (kitna paisa, kis currency me)
- *  2. frontend       -> Razorpay checkout popup kholta hai, user test card se pay karta hai
- *  3. verifyPayment()-> Razorpay jo signature bhejta hai usko hum apne secret se check karte hain,
- *                       sahi hua to payment ko PAID mark karte hain
+ * The whole flow has 3 steps:
+ *  1. createOrder()   -> we create an "order" on Razorpay (how much, which currency)
+ *  2. frontend        -> opens the Razorpay checkout popup, the user pays with a test card
+ *  3. verifyPayment() -> we check the signature Razorpay sends against our secret,
+ *                        and mark the payment PAID only if it matches
  *
- * Step 3 sabse important hai: bina signature check ke koi bhi banda API call karke
- * "maine paisa de diya" bol sakta tha. Signature Razorpay ke secret se banta hai,
- * jo sirf server ke paas hota hai.
+ * Step 3 is the important one: without the signature check anyone could call the API
+ * and claim "I paid". The signature is built with the Razorpay secret,
+ * which only the server has.
  *
- * MOCK MODE: agar application.properties me Razorpay test keys nahi daali gayi,
- * to app khud se ek fake order banata hai aur "simulate payment" button dikhata hai.
- * Isse bina account banaye poora flow chalta hai. Asli test keys daalte hi
- * (razorpay.key.id / razorpay.key.secret) ye khud real Razorpay checkout use karega.
+ * MOCK MODE: if no Razorpay test keys are set in application.properties,
+ * the app creates a fake order itself and shows a "simulate payment" button.
+ * That keeps the whole flow runnable without an account. As soon as real test keys are
+ * added (razorpay.key.id / razorpay.key.secret) it uses the real Razorpay checkout.
  */
 @Service
 public class PaymentService {
@@ -57,7 +57,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
 
-    // RestTemplate = Java se HTTP call karne ka simple tarika (yahan Razorpay ki API ko call karte hain)
+    // RestTemplate = the simple way to make an HTTP call from Java (here we call the Razorpay API)
     private final RestTemplate restTemplate = new RestTemplate();
 
     private final String keyId;
@@ -73,12 +73,12 @@ public class PaymentService {
         this.keySecret = keySecret;
     }
 
-    /** Keys nahi hain to mock mode (sirf development ke liye) */
+    /** No keys means mock mode (development only) */
     public boolean isMockMode() {
         return keyId == null || keyId.trim().isEmpty() || keySecret == null || keySecret.trim().isEmpty();
     }
 
-    /** Step 1: order banao */
+    /** Step 1: create the order */
     @Transactional
     public CreateOrderResponse createOrder(Group group, User me, CreateOrderRequest request) {
         if (request.toUserId == null) {
@@ -99,7 +99,7 @@ public class PaymentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, to.getName() + " is group ka member nahi hai");
         }
 
-        // Paisa hamesha 2 decimal tak (500.5 -> 500.50)
+        // Money always with 2 decimals (500.5 -> 500.50)
         BigDecimal amount = request.amount.setScale(2, RoundingMode.HALF_UP);
 
         String orderId = isMockMode() ? "order_mock_" + randomId() : createRazorpayOrder(amount);
@@ -112,15 +112,15 @@ public class PaymentService {
         response.orderId = orderId;
         response.amount = amount;
         response.currency = "INR";
-        response.keyId = isMockMode() ? null : keyId;   // key id public hoti hai (secret nahi)
+        response.keyId = isMockMode() ? null : keyId;   // the key id is public (the secret is not)
         response.mock = isMockMode();
         response.toName = to.getName();
         return response;
     }
 
     /**
-     * Razorpay par asli order banata hai.
-     * Amount Razorpay "paise" me leta hai, isliye rupaye * 100 karte hain.
+     * Creates the real order on Razorpay.
+     * Razorpay takes the amount in paise, so rupees * 100.
      */
     private String createRazorpayOrder(BigDecimal amount) {
         HttpHeaders headers = new HttpHeaders();
@@ -142,12 +142,12 @@ public class PaymentService {
             }
             return id.toString();
         } catch (RestClientException ex) {
-            // Network error ya galat keys
+            // network error or wrong keys
             throw new ApiException(HttpStatus.BAD_GATEWAY, "Razorpay se baat nahi hui: " + ex.getMessage());
         }
     }
 
-    /** Step 3: Razorpay ke signature ko verify karo aur payment PAID mark karo */
+    /** Step 3: verify the Razorpay signature and mark the payment PAID */
     @Transactional
     public Payment verifyPayment(Group group, User me, VerifyPaymentRequest request) {
         if (request.orderId == null || request.paymentId == null || request.signature == null) {
@@ -159,15 +159,15 @@ public class PaymentService {
 
         checkPaymentBelongsTo(payment, group, me);
 
-        // Pehle se PAID hai to dobara mat karo (idempotent)
+        // already PAID, do nothing (idempotent)
         if (Payment.STATUS_PAID.equals(payment.getStatus())) {
             return payment;
         }
 
         /*
-         * Razorpay ka rule: signature = HMAC_SHA256(order_id + "|" + payment_id, key_secret)
-         * Hum wahi calculation apne secret se karte hain. Match hua matlab
-         * payment sach me Razorpay se hua hai, kisi ne nakli request nahi bheji.
+         * Razorpay's rule: signature = HMAC_SHA256(order_id + "|" + payment_id, key_secret)
+         * We do the same calculation with our secret. If it matches, the payment
+         * really came from Razorpay and nobody sent a fake request.
          */
         String expected = hmacSha256Hex(request.orderId + "|" + request.paymentId, keySecret);
         if (!expected.equals(request.signature)) {
@@ -180,9 +180,9 @@ public class PaymentService {
     }
 
     /**
-     * Mock mode me "payment ho gaya" simulate karta hai.
-     * Asli keys lage hone par ye endpoint 400 deta hai - taaki galti se
-     * bina paisa diye balance clear na ho jaye.
+     * Simulates "payment done" in mock mode.
+     * With real keys configured this endpoint returns 400, so a balance
+     * can never be cleared without paying by accident.
      */
     @Transactional
     public Payment mockPay(Group group, User me, Long paymentId) {
@@ -204,7 +204,7 @@ public class PaymentService {
         return paymentRepository.save(payment);
     }
 
-    /** Payment isi group ki hai aur isi user ne shuru ki thi - security check */
+    /** The payment belongs to this group and was started by this user - security check */
     private void checkPaymentBelongsTo(Payment payment, Group group, User me) {
         if (!payment.getGroup().getId().equals(group.getId())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Ye payment is group ki nahi hai");
@@ -215,8 +215,8 @@ public class PaymentService {
     }
 
     /**
-     * HMAC-SHA256 ka hex string.
-     * HMAC = ek "chabi" (secret) wala hash: bina secret ke koi same hash nahi bana sakta.
+     * The hex string of an HMAC-SHA256.
+     * HMAC = a hash with a key: without the secret nobody can produce the same hash.
      */
     private String hmacSha256Hex(String data, String secret) {
         try {

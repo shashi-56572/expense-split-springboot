@@ -3,7 +3,7 @@ import { api, setToken } from "../api";
 
 /**
  * Login / Register screen.
- * Ek hi form hai, "mode" state se badalta hai (login ya register).
+ * One form, switched by the "mode" state (login or register).
  */
 export default function AuthScreen({ onLoggedIn }) {
   const [mode, setMode] = useState("login"); // "login" ya "register"
@@ -14,7 +14,7 @@ export default function AuthScreen({ onLoggedIn }) {
   const [busy, setBusy] = useState(false);
 
   async function submit(event) {
-    event.preventDefault(); // page reload rokne ke liye
+    event.preventDefault(); // stop the browser from reloading the page
     setError("");
     setBusy(true);
 
@@ -24,7 +24,7 @@ export default function AuthScreen({ onLoggedIn }) {
           ? await api.login(email, password)
           : await api.register(name, email, password);
 
-      // Token save karo, phir App ko batao ki login ho gaya
+      // Save the token, then tell App that the login worked
       setToken(result.token);
       onLoggedIn(result.user);
     } catch (err) {

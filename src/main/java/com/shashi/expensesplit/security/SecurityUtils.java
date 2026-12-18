@@ -8,13 +8,13 @@ import com.shashi.expensesplit.model.User;
 import com.shashi.expensesplit.service.ApiException;
 
 /**
- * Chhota helper: "abhi kaun logged in hai?"
- * Controller me baar-baar SecurityContextHolder likhne se better hai ek jagah rakhna.
+ * Tiny helper: "who is logged in right now?"
+ * Better in one place than writing SecurityContextHolder everywhere in the controllers.
  */
 public final class SecurityUtils {
 
     private SecurityUtils() {
-        // utility class, iska object nahi banta
+        // utility class, it is never instantiated
     }
 
     public static User currentUser() {
